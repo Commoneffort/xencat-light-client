@@ -634,7 +634,7 @@ Answer: They can't - 250+ tests confirm all attack vectors are blocked.
 ### Programs
 - **Light Client**: `BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5`
 - **XENCAT Mint Program**: `8kmoPKtLAjjzQRN5i4emUsmWeu3LM5yPWFrsqZVyekhk`
-- **DGN Mint Program**: `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs`
+- **DGN Mint Program**: `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs` — 🔒 Immutable, minting stopped (2026-05-24)
 
 ### PDAs (Shared)
 - **Validator Set V2**: `GPzF2wcsV5PxWTQRNGRPmkTZPiDM1kcFfpiCGeraXnSJ`
@@ -670,14 +670,15 @@ Answer: They can't - 250+ tests confirm all attack vectors are blocked.
 - **DGN (Solana)**: `Fd8TNp5GhhTk6Uq6utMvK13vfQdLN1yUUHCnapWvpump`
 
 ### Validators
-1. Validator 1: `9oa7NAscCZ1kCQFZJng9gfwvDzrEvyWgx4F244PHmHPH` - http://149.50.116.159:8080
-2. Validator 2: `8byEUEZ2sMfP6RPX9VD8JCvCQK3F5FG2LytcR9TkVWag` - http://193.34.212.186:8080
-3. Validator 3: `5NfpgFCwrYzcgJkda9bRJvccycLUo3dvVQsVAK2W43Um` - http://74.50.76.62:10001
-4. Validator 4: `GdbXi56fCSQ1joCvGjqm7JKvqvwgtKh6xeusUqZbB3rH` - http://149.50.116.21:8080
-5. Validator 5: `FmuuFgRh8NP8UD7QHg86f7vu7qpsmr1wE7hB59oojDpj` - http://64.20.49.142:8080
+**Attestation services: Offline (2026-05-24)**
+1. Validator 1: `9oa7NAscCZ1kCQFZJng9gfwvDzrEvyWgx4F244PHmHPH`
+2. Validator 2: `8byEUEZ2sMfP6RPX9VD8JCvCQK3F5FG2LytcR9TkVWag`
+3. Validator 3: `5NfpgFCwrYzcgJkda9bRJvccycLUo3dvVQsVAK2W43Um`
+4. Validator 4: `GdbXi56fCSQ1joCvGjqm7JKvqvwgtKh6xeusUqZbB3rH`
+5. Validator 5: `FmuuFgRh8NP8UD7QHg86f7vu7qpsmr1wE7hB59oojDpj`
 
 ### Solana Burn Program
-- **Burn Program**: `2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp`
+- **Burn Program**: `2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp` — 🔒 Immutable (2026-05-24)
 
 ## Project Structure (V3 Asset-Aware)
 

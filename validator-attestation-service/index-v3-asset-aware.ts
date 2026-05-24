@@ -47,9 +47,9 @@ const XENCAT_MINT = new PublicKey('7UN8WkBumTUCofVPXCPjNWQ6msQhzrg9tFQRP48Nmw5V'
 const DGN_MINT = new PublicKey('Fd8TNp5GhhTk6Uq6utMvK13vfQdLN1yUUHCnapWvpump');
 
 // Asset Registry: Maps SPL mint address → asset_id
+// DGN removed: minting permanently stopped
 const ASSET_BY_MINT: Record<string, Asset> = {
     [XENCAT_MINT.toBase58()]: Asset.XENCAT,
-    [DGN_MINT.toBase58()]: Asset.DGN,
 };
 
 // Reverse mapping: asset_id → mint address (for logging)
