@@ -196,9 +196,9 @@ npm run test:serialization
 |---------|---------|--------|
 | **Light Client** | `BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5` | ✅ Active (V3) |
 | **XENCAT Mint Program** | `8kmoPKtLAjjzQRN5i4emUsmWeu3LM5yPWFrsqZVyekhk` | ✅ Active (V3) |
-| **DGN Mint Program** | `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs` | ✅ Active (V3) |
+| **DGN Mint Program** | `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs` | 🔒 Immutable — minting stopped |
 | **XENCAT Token (X1)** | `DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb` | ✅ Active |
-| **DGN Token (X1)** | `84PxDRsNyiRJU4gfFiD7RqvZzqh5FdqXjDdtFV3N3oxc` | ✅ Active |
+| **DGN Token (X1)** | `84PxDRsNyiRJU4gfFiD7RqvZzqh5FdqXjDdtFV3N3oxc` | 🔒 No new minting |
 
 ### Solana Mainnet
 
@@ -212,14 +212,15 @@ npm run test:serialization
 
 **Version**: 1 (Current)
 **Threshold**: 3 of 5 validators
+**Attestation services**: Offline
 
-| # | Public Key | Endpoint | Status |
-|---|------------|----------|--------|
-| 1 | `9oa7NAscCZ1kCQFZJng9gfwvDzrEvyWgx4F244PHmHPH` | http://149.50.116.159:8080 | ✅ Online |
-| 2 | `8byEUEZ2sMfP6RPX9VD8JCvCQK3F5FG2LytcR9TkVWag` | http://193.34.212.186:8080 | ✅ Online |
-| 3 | `5NfpgFCwrYzcgJkda9bRJvccycLUo3dvVQsVAK2W43Um` | http://74.50.76.62:10001 | ✅ Online |
-| 4 | `GdbXi56fCSQ1joCvGjqm7JKvqvwgtKh6xeusUqZbB3rH` | http://149.50.116.21:8080 | ✅ Online |
-| 5 | `FmuuFgRh8NP8UD7QHg86f7vu7qpsmr1wE7hB59oojDpj` | http://64.20.49.142:8080 | ✅ Online |
+| # | Public Key |
+|---|------------|
+| 1 | `9oa7NAscCZ1kCQFZJng9gfwvDzrEvyWgx4F244PHmHPH` |
+| 2 | `8byEUEZ2sMfP6RPX9VD8JCvCQK3F5FG2LytcR9TkVWag` |
+| 3 | `5NfpgFCwrYzcgJkda9bRJvccycLUo3dvVQsVAK2W43Um` |
+| 4 | `GdbXi56fCSQ1joCvGjqm7JKvqvwgtKh6xeusUqZbB3rH` |
+| 5 | `FmuuFgRh8NP8UD7QHg86f7vu7qpsmr1wE7hB59oojDpj` |
 
 ## 💰 Fee Structure (V2)
 
@@ -407,7 +408,7 @@ validators attest multiple assets.
 
 ### Q: Can the programs be upgraded?
 
-**A**: Currently yes (upgrade authority: Validator 1). Programs will be made **immutable** after extensive mainnet usage and professional security audit (planned Q1 2026).
+**A**: The **Solana Burn Program** and **DGN Mint Program** have had their upgrade authority permanently revoked — they are immutable. The Light Client and XENCAT Mint Program upgrade authority is under review.
 
 ### Q: How do I bridge XENCAT tokens?
 

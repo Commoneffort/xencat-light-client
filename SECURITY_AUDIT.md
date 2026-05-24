@@ -194,11 +194,39 @@ Validators:
 
 * Mint authority is transferred to a program-derived address (PDA)
 * No externally owned account retains mint power
+* **DGN mint authority** is held by a PDA controlled by the DGN mint program. Because the DGN mint program is now immutable and contains no revoke instruction, DGN mint authority cannot be revoked. DGN minting is stopped at the validator layer (see section 13).
 
 ### Program Upgrade Authority
 
-* Upgrade authority may be revoked to make programs immutable
-* No CPI-based upgrade paths exist
+* **Solana Burn Program** (`2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp`): Upgrade authority permanently revoked. Program is immutable.
+* **DGN Mint Program** (`4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs`): Upgrade authority permanently revoked. Program is immutable.
+* **Light Client** and **XENCAT Mint Program**: Upgrade authority status should be reviewed and revoked when ready.
+
+---
+
+## 13. DGN Minting Stopped (2026-05-24)
+
+DGN token minting has been permanently halted at the validator layer.
+
+### Actions Taken
+
+* DGN (`Fd8TNp5GhhTk6Uq6utMvK13vfQdLN1yUUHCnapWvpump`) removed from the `ASSET_BY_MINT` whitelist in `validator-attestation-service/index-v3-asset-aware.ts`
+* Attestation service restarted on all validators
+* DGN Mint Program (`4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs`) upgrade authority permanently revoked (immutable)
+* Attestation servers taken offline
+
+### Effect
+
+* No validator will sign a DGN burn attestation
+* It is impossible to collect 3-of-5 signatures for any DGN burn
+* `submit_burn_attestation_v3` will always fail for DGN burns
+* No new DGN tokens can be minted on X1
+
+### Limitations
+
+* The DGN mint program remains deployed and its code cannot be changed (immutable)
+* The DGN mint authority PDA cannot be revoked (no revoke instruction in the immutable program)
+* Existing DGN tokens on X1 are unaffected
 
 ---
 
