@@ -13,34 +13,62 @@ declare_id!("8kmoPKtLAjjzQRN5i4emUsmWeu3LM5yPWFrsqZVyekhk");
 pub mod xencat_mint_x1 {
     use super::*;
 
-    /// Initialize the mint program
-    pub fn initialize(ctx: Context<Initialize>, light_client_program: Pubkey) -> Result<()> {
-        instructions::initialize::handler(ctx, light_client_program)
-    }
+    // ------------------------------------------------------------------------
+    // Dec 2026 incident: the original V2/V3 mint paths are permanently halted
+    // (their handlers stay in `instructions/` for reference, unreachable).
+    // The only live path is `mint_from_burn_v4`, which does nothing until the
+    // upgrade authority creates AND enables the bridge config. It rejects every
+    // verified burn recorded before the config's cutoff, because forged,
+    // never-minted records from before the light-client fix still exist on-chain.
+    // ------------------------------------------------------------------------
 
-    /// Mint XENCAT tokens from verified proof (Transaction 2)
-    /// Reads proof from ProofStorage PDA (created in Transaction 1)
-    pub fn mint_from_burn<'info>(ctx: Context<'_, '_, '_, 'info, MintFromBurn<'info>>, burn_nonce: u64) -> Result<()> {
-        instructions::mint_from_burn::handler(ctx, burn_nonce)
-    }
-
-    /// Mint XENCAT tokens from asset-aware verified burn (V3)
-    ///
-    /// This is the V3 version that enforces asset_id validation.
-    /// It only works with VerifiedBurnV3 PDAs created by submit_burn_attestation_v3.
-    ///
-    /// CRITICAL: This instruction enforces asset_id == XENCAT (1)
-    pub fn mint_from_burn_v3<'info>(
-        ctx: Context<'_, '_, '_, 'info, MintFromBurnV3<'info>>,
+    /// Guarded mint path (V4). Inert until `bridge_config.minting_enabled`.
+    pub fn mint_from_burn_v4<'info>(
+        ctx: Context<'_, '_, '_, 'info, MintFromBurnV4<'info>>,
         burn_nonce: u64,
-        asset_id: u8,
     ) -> Result<()> {
-        instructions::mint_from_burn_v3::handler(ctx, burn_nonce, asset_id)
+        instructions::mint_from_burn_v4::handler(ctx, burn_nonce)
     }
 
-    /// One-time transfer of mint authority from V1 to V2 (migration)
-    pub fn transfer_mint_authority(ctx: Context<TransferMintAuthority>) -> Result<()> {
-        instructions::transfer_mint_authority::handler(ctx)
+    /// Create the bridge config (minting disabled). Upgrade authority only.
+    pub fn init_bridge_config(ctx: Context<InitBridgeConfig>, params: BridgeConfigParams) -> Result<()> {
+        instructions::bridge_config::init_handler(ctx, params)
+    }
+
+    /// Change the bridge config, including the master switch. Upgrade authority only.
+    pub fn set_bridge_config(ctx: Context<SetBridgeConfig>, params: BridgeConfigParams) -> Result<()> {
+        instructions::bridge_config::set_handler(ctx, params)
+    }
+
+    /// HALTED (mint state already initialized)
+    pub fn initialize(_ctx: Context<Initialize>, _light_client_program: Pubkey) -> Result<()> {
+        err!(errors::MintError::BridgeHalted)
+    }
+
+    /// HALTED
+    pub fn mint_from_burn<'info>(_ctx: Context<'_, '_, '_, 'info, MintFromBurn<'info>>, _burn_nonce: u64) -> Result<()> {
+        msg!("❌ XENCAT bridge minting is halted");
+        err!(errors::MintError::BridgeHalted)
+    }
+
+    /// HALTED
+    pub fn mint_from_burn_v3<'info>(
+        _ctx: Context<'_, '_, '_, 'info, MintFromBurnV3<'info>>,
+        _burn_nonce: u64,
+        _asset_id: u8,
+    ) -> Result<()> {
+        msg!("❌ XENCAT bridge minting is halted");
+        err!(errors::MintError::BridgeHalted)
+    }
+
+    /// HALTED (legacy V1 -> V2 migration, already done)
+    pub fn transfer_mint_authority(_ctx: Context<TransferMintAuthority>) -> Result<()> {
+        err!(errors::MintError::BridgeHalted)
+    }
+
+    /// PERMANENTLY revoke the XENCAT mint authority. IRREVERSIBLE. Upgrade authority only.
+    pub fn revoke_mint_authority(ctx: Context<RevokeMintAuthority>) -> Result<()> {
+        instructions::revoke_mint_authority::handler(ctx)
     }
 
     /// Create token metadata using MintState PDA authority

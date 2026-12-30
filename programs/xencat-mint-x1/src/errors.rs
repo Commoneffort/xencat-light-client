@@ -58,4 +58,33 @@ pub enum MintError {
 
     #[msg("Asset mismatch between verified burn and requested asset_id")]
     AssetMismatch,
+
+    // ---- Added in the Dec 2026 incident response (appended to keep codes stable) ----
+
+    #[msg("XENCAT bridge minting is halted")]
+    BridgeHalted,
+
+    #[msg("Program data account does not belong to this program")]
+    InvalidProgramData,
+
+    #[msg("Signer is not the program upgrade authority")]
+    UnauthorizedUpgradeAuthority,
+
+    #[msg("Invalid bridge config values")]
+    InvalidBridgeConfig,
+
+    #[msg("Verified burn was recorded before the trusted cutoff")]
+    StaleVerifiedBurn,
+
+    #[msg("This burn was already minted through the legacy V2 path")]
+    AlreadyMintedViaLegacyPath,
+
+    #[msg("Amount is zero or above the per-burn cap")]
+    AmountExceedsCap,
+
+    #[msg("Minting this amount would exceed the total cap")]
+    TotalCapExceeded,
+
+    #[msg("Token account is for a different mint")]
+    InvalidMint,
 }

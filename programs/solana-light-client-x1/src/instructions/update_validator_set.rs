@@ -1,6 +1,14 @@
 use anchor_lang::prelude::*;
+use anchor_lang::solana_program::sysvar::instructions::ID as IX_SYSVAR_ID;
 use crate::state::X1ValidatorSet;
 use crate::errors::LightClientError;
+use crate::sig_verify::{collect_verified_signatures, require_verified};
+use crate::{DOMAIN_SEPARATOR, FIRST_TRUSTED_VERSION};
+
+/// Smallest validator set the bridge accepts.
+pub const MIN_VALIDATORS: usize = 3;
+/// Matches `#[max_len(10)]` on `X1ValidatorSet::validators`.
+pub const MAX_VALIDATORS: usize = 10;
 
 #[derive(Accounts)]
 pub struct UpdateValidatorSet<'info> {
@@ -11,8 +19,13 @@ pub struct UpdateValidatorSet<'info> {
     )]
     pub validator_set: Account<'info, X1ValidatorSet>,
 
-    /// Signer submitting the update (anyone can submit with valid signatures)
+    /// Signer submitting the update (anyone can submit with valid validator signatures)
     pub signer: Signer<'info>,
+
+    /// Instructions sysvar, used to read the Ed25519 precompile instructions
+    /// CHECK: address is constrained to the instructions sysvar
+    #[account(address = IX_SYSVAR_ID)]
+    pub instructions_sysvar: AccountInfo<'info>,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -32,7 +45,7 @@ pub struct ValidatorUpdateSignature {
     /// Which current validator signed this update
     pub validator_pubkey: Pubkey,
 
-    /// Their Ed25519 signature over the update data
+    /// Their Ed25519 signature over the update message
     pub signature: [u8; 64],
 }
 
@@ -48,38 +61,53 @@ pub fn handler(
     msg!("   New validators: {}", params.new_validators.len());
     msg!("   New threshold: {}", params.new_threshold);
 
-    // Validate new configuration
+    // Sets installed through forged signatures (version <= 3) cannot approve anything;
+    // only reset_validator_set (upgrade authority) can replace them.
     require!(
-        params.new_validators.len() >= params.new_threshold as usize,
-        LightClientError::InvalidThreshold
+        validator_set.version >= FIRST_TRUSTED_VERSION,
+        LightClientError::UntrustedValidatorSet
     );
-    require!(
-        params.new_threshold > 0,
-        LightClientError::InvalidThreshold
+
+    validate_validator_set(&params.new_validators, params.new_threshold)?;
+
+    let message = create_update_message(
+        validator_set.version,
+        &params.new_validators,
+        params.new_threshold,
     );
+    let verified = collect_verified_signatures(&ctx.accounts.instructions_sysvar)?;
+
     require!(
-        !params.new_validators.is_empty(),
+        !params.approver_signatures.is_empty(),
         LightClientError::InvalidValidatorSetUpdate
     );
 
-    // Verify signatures from current validators
-    verify_update_signatures(
-        &params,
-        &validator_set.validators,
-        validator_set.threshold,
-        validator_set.version,
-    )?;
+    let mut verified_count: u8 = 0;
+    let mut seen = std::collections::HashSet::new();
+    for sig in &params.approver_signatures {
+        require!(seen.insert(sig.validator_pubkey), LightClientError::DuplicateValidator);
+        require!(
+            validator_set.validators.contains(&sig.validator_pubkey),
+            LightClientError::ValidatorNotInSet
+        );
+        // SECURITY CRITICAL: real cryptographic check
+        require_verified(&verified, &sig.validator_pubkey, &message, &sig.signature)?;
+        verified_count = verified_count
+            .checked_add(1)
+            .ok_or(LightClientError::ArithmeticOverflow)?;
+    }
+    require!(
+        verified_count >= validator_set.threshold,
+        LightClientError::InsufficientSignatures
+    );
+    msg!("✓ Verified {} signatures (threshold: {})", verified_count, validator_set.threshold);
 
-    msg!("✓ Threshold signatures verified ({} of {})",
-         params.approver_signatures.len(),
-         validator_set.validators.len());
-
-    // Increment version (MUST be monotonically increasing)
-    let new_version = validator_set.version
+    // Version is strictly increasing: it can never return to an earlier value.
+    let new_version = validator_set
+        .version
         .checked_add(1)
         .ok_or(LightClientError::ArithmeticOverflow)?;
 
-    // Update validator set
     validator_set.validators = params.new_validators;
     validator_set.threshold = params.new_threshold;
     validator_set.version = new_version;
@@ -90,113 +118,95 @@ pub fn handler(
     Ok(())
 }
 
-/// Verify that ≥threshold current validators signed this update
+/// Rules every validator set must satisfy.
 ///
-/// SECURITY CRITICAL: This enforces the trustless governance model
-fn verify_update_signatures(
-    params: &UpdateValidatorSetParams,
-    current_validators: &[Pubkey],
-    current_threshold: u8,
-    current_version: u64,
-) -> Result<()> {
+/// - between MIN_VALIDATORS and MAX_VALIDATORS members, no duplicates, no default key
+/// - threshold is a strict majority of the set
+pub fn validate_validator_set(validators: &[Pubkey], threshold: u8) -> Result<()> {
     require!(
-        !params.approver_signatures.is_empty(),
-        LightClientError::InvalidValidatorSetUpdate
+        validators.len() >= MIN_VALIDATORS,
+        LightClientError::InsufficientValidators
     );
-
-    // Must have at least threshold signatures
     require!(
-        params.approver_signatures.len() >= current_threshold as usize,
-        LightClientError::InsufficientSignatures
+        validators.len() <= MAX_VALIDATORS,
+        LightClientError::TooManyValidators
     );
-
-    let mut verified_count = 0;
-    let mut seen_validators = std::collections::HashSet::new();
-
-    // Create message that validators should have signed
-    // Format: "VALIDATOR_UPDATE:v{current_version}:{new_validators_hash}:{new_threshold}"
-    let message = create_update_message(
-        current_version,
-        &params.new_validators,
-        params.new_threshold,
-    );
-
-    for sig_data in &params.approver_signatures {
-        // Check for duplicate approvers
-        require!(
-            seen_validators.insert(sig_data.validator_pubkey),
-            LightClientError::DuplicateValidator
-        );
-
-        // Verify validator is in CURRENT set
-        require!(
-            current_validators.contains(&sig_data.validator_pubkey),
-            LightClientError::ValidatorNotInSet
-        );
-
-        // Verify Ed25519 signature
-        verify_ed25519_signature(
-            &sig_data.validator_pubkey.to_bytes(),
-            &message,
-            &sig_data.signature,
-        )?;
-
-        verified_count += 1;
+    let mut seen = std::collections::HashSet::new();
+    for v in validators {
+        require!(*v != Pubkey::default(), LightClientError::InvalidValidator);
+        require!(seen.insert(*v), LightClientError::DuplicateValidator);
     }
-
-    // Must meet threshold
+    let t = threshold as usize;
     require!(
-        verified_count >= current_threshold,
-        LightClientError::InsufficientSignatures
+        t > 0 && t <= validators.len() && t * 2 > validators.len(),
+        LightClientError::InvalidThreshold
     );
-
-    msg!("✓ Verified {} signatures (threshold: {})", verified_count, current_threshold);
-
     Ok(())
 }
 
-/// Create deterministic message for validator update
-///
-/// Format: hash(VALIDATOR_UPDATE || version || validators_data || threshold)
-fn create_update_message(
+/// Message current validators sign to approve an update, 32 bytes:
+/// sha256(DOMAIN_SEPARATOR || "VALIDATOR_UPDATE" || program_id || current_version
+///        || validator_count (u8) || validators || threshold)
+pub fn create_update_message(
     current_version: u64,
     new_validators: &[Pubkey],
     new_threshold: u8,
-) -> Vec<u8> {
+) -> [u8; 32] {
     use anchor_lang::solana_program::hash::hash;
 
-    // Create deterministic message data
     let mut message_data = Vec::new();
+    message_data.extend_from_slice(DOMAIN_SEPARATOR.as_bytes());
     message_data.extend_from_slice(b"VALIDATOR_UPDATE");
+    message_data.extend_from_slice(crate::ID.as_ref());
     message_data.extend_from_slice(&current_version.to_le_bytes());
+    message_data.push(new_validators.len() as u8);
     for validator in new_validators {
         message_data.extend_from_slice(&validator.to_bytes());
     }
-    message_data.extend_from_slice(&[new_threshold]);
+    message_data.push(new_threshold);
 
-    // Hash for consistent size
-    hash(&message_data).to_bytes().to_vec()
+    hash(&message_data).to_bytes()
 }
 
-/// Verify Ed25519 signature format
-///
-/// SECURITY MODEL: For validator governance, we TRUST the validators
-/// to only sign legitimate updates. Format validation ensures correct structure.
-fn verify_ed25519_signature(
-    pubkey: &[u8; 32],
-    message: &[u8],
-    signature: &[u8; 64],
-) -> Result<()> {
-    // Validate signature format
-    require!(signature.len() == 64, LightClientError::InvalidSignatureFormat);
-    require!(pubkey.len() == 32, LightClientError::InvalidValidatorSignature);
-    require!(!message.is_empty(), LightClientError::InvalidProofData);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    // Validators are trusted to sign correctly
-    // Real security comes from:
-    // 1. Validators only sign legitimate updates
-    // 2. Byzantine fault tolerance (threshold)
-    // 3. Validator operational security
+    fn keys(n: u8) -> Vec<Pubkey> {
+        (1..=n).map(|i| Pubkey::new_from_array([i; 32])).collect()
+    }
 
-    Ok(())
+    #[test]
+    fn accepts_majority_threshold() {
+        assert!(validate_validator_set(&keys(5), 3).is_ok());
+        assert!(validate_validator_set(&keys(3), 2).is_ok());
+    }
+
+    #[test]
+    fn rejects_attacker_style_sets() {
+        // The Dec 2026 attacker set: one validator, threshold 1
+        assert!(validate_validator_set(&keys(1), 1).is_err());
+        // minority threshold
+        assert!(validate_validator_set(&keys(5), 2).is_err());
+        // zero / above size
+        assert!(validate_validator_set(&keys(5), 0).is_err());
+        assert!(validate_validator_set(&keys(5), 6).is_err());
+        // duplicates and default key
+        let mut dup = keys(4);
+        dup.push(dup[0]);
+        assert!(validate_validator_set(&dup, 3).is_err());
+        let mut with_default = keys(4);
+        with_default.push(Pubkey::default());
+        assert!(validate_validator_set(&with_default, 3).is_err());
+        // too many
+        assert!(validate_validator_set(&keys(11), 6).is_err());
+    }
+
+    #[test]
+    fn update_message_binds_version_and_set() {
+        let a = create_update_message(3, &keys(5), 3);
+        assert_ne!(a, create_update_message(4, &keys(5), 3));
+        assert_ne!(a, create_update_message(3, &keys(4), 3));
+        assert_ne!(a, create_update_message(3, &keys(5), 4));
+    }
 }

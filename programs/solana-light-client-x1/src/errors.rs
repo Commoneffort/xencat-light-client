@@ -103,4 +103,33 @@ pub enum LightClientError {
 
     #[msg("Invalid attestation data - parameters don't match attestation fields")]
     InvalidAttestation,
+
+    // ---- Added in the Dec 2026 signature-verification fix (appended to keep codes stable) ----
+
+    #[msg("No Ed25519 precompile verification for this validator, message and signature")]
+    SignatureNotVerified,
+
+    #[msg("Ed25519 instruction points at data in another instruction")]
+    Ed25519OffsetRedirect,
+
+    #[msg("Attestation user does not match the transaction signer")]
+    AttestationUserMismatch,
+
+    #[msg("This asset is disabled on the bridge")]
+    AssetDisabled,
+
+    #[msg("Burn amount is zero or exceeds the maximum")]
+    AmountOutOfRange,
+
+    #[msg("This instruction is disabled")]
+    InstructionDisabled,
+
+    #[msg("Program data account does not belong to this program")]
+    InvalidProgramData,
+
+    #[msg("Signer is not the program upgrade authority")]
+    UnauthorizedUpgradeAuthority,
+
+    #[msg("Validator set was installed through forged signatures and is not trusted")]
+    UntrustedValidatorSet,
 }

@@ -1,5 +1,19 @@
 use anchor_lang::prelude::*;
 
+/// Guarded-mint settings, PDA ["bridge_config"], controlled by the upgrade authority.
+/// Added in the Dec 2026 incident response; see instructions/bridge_config.rs.
+#[account]
+#[derive(InitSpace)]
+pub struct BridgeConfig {
+    pub minting_enabled: bool,
+    pub min_verified_at: i64,
+    pub min_validator_set_version: u64,
+    pub per_burn_cap: u64,
+    pub total_cap: u64,
+    pub minted_since_reopen: u64,
+    pub bump: u8,
+}
+
 /// Mint program state (V2)
 #[account]
 #[derive(InitSpace)]
