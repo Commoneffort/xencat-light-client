@@ -1,3 +1,5 @@
+// WARNING (2026-12-30): this file never calls the program. It only prints the expected results and
+// verified nothing. See INCIDENT-2026-12.md. Real signature tests: tests/fix-dec2026/.
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { PublicKey, Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";

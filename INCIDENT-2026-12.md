@@ -78,12 +78,22 @@ options it chose between are not in the record.
 
 ## Why the security reviews missed it
 
-Every review in this repository was internal and AI-generated; there was never a third-party audit. The reports claim
-full coverage, including signature checks, but none read the 10-line verification function, whose own comments say it
-performs no cryptographic check. `RED_TEAM_TESTS.md` test 5.1 submitted fake signatures, saw a rejection caused by the
-duplicate-validator check, and recorded it as a security improvement. Test attestations with garbage signatures, sent
-with the project's key during the assistant's test runs in December 2025, were accepted. The assistant classified that
-as expected behaviour instead of a critical vulnerability.
+Every review in this repository was internal and AI-generated; there was never a third-party audit. Signature
+verification was in scope for each of them, and each concluded the bridge was secure or production ready:
+
+| Review | Verdict | Why it missed the hole |
+| --- | --- | --- |
+| `RED_TEAM_TESTS.md`, 2025-12-24/25 | "Production ready", 242/242 | Random signatures were paired with random validator keys, so they failed the unknown-validator check. Test 5.1 mixed two fake and three real signatures, was rejected by the duplicate-validator check, and was recorded as a security improvement |
+| `V2_MIGRATION_SECURITY_REPORT.md`, 2025-12-27 | "Secure", 15/15 | Signatures not tested; a full mint test was listed as optional |
+| `FINAL_V2_SECURITY_REPORT.md`, 2025-12-27 | "Production ready", 25/25 | End-to-end test used a real burn with real signatures only |
+| `SECURITY_AUDIT.md` (V3), 2026-01-06 | "Production-ready" | Verifier in scope; tested wrong tokens and duplicates, never a forged signature. Claimed the programs "only accept signatures from validators in the active set", but they only checked that the claimed validator was listed |
+
+End-to-end tests cannot find this bug: with real signatures, a bridge that checks them behaves exactly like one that
+ignores them. The test that mattered was real validator keys with junk signatures up to the threshold. It was never
+written. `tests/security-tests.ts`, created for the owner's 2025-11-30 request for tests that "Reject invalid
+signatures", prints "REJECTED (InvalidValidatorSignature)" and never calls the program. Test attestations with garbage
+signatures, sent with the project's key during the assistant's test runs in December 2025, were accepted. The
+assistant classified that as expected behaviour (`TESTS.md` test 4.1) instead of a critical vulnerability.
 
 ## Fixes and closure
 
