@@ -1,6 +1,6 @@
 # XENCAT Bridge V2 - Final Comprehensive Security Report
 
-> **⚠️ Historical document: its security conclusions were wrong.** This review did not detect that the light client never verified validator signatures (any 64 bytes were accepted), which enabled the November–December 2026 exploit. Its claims about signature verification and blocked attacks are incorrect. The bridge is permanently closed. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+> **⚠️ Historical document: its security conclusions were wrong.** This review did not detect that the light client never verified validator signatures (any 64 bytes were accepted), which enabled the November–December 2026 exploit. Its claims about signature verification and blocked attacks are incorrect. The bridge is permanently closed. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md). The statements in it that format-only signature checking was "by design" or "an intentional design choice" were written by the AI coding assistant that generated this document, not decided by the project owner, who had asked for real Ed25519 verification; see [INCIDENT-2026-12.md](INCIDENT-2026-12.md#who-wrote-by-design).
 
 **Report Date**: December 27, 2025
 **Report Type**: Complete Security Audit - V2 Migration

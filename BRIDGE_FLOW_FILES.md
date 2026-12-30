@@ -1,6 +1,6 @@
 # Complete Bridge Flow - File Documentation
 
-> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md). The statements in it that format-only signature checking was "by design" or "an intentional design choice" were written by the AI coding assistant that generated this document, not decided by the project owner, who had asked for real Ed25519 verification; see [INCIDENT-2026-12.md](INCIDENT-2026-12.md#who-wrote-by-design).
 
 This document traces all files involved in the complete XENCAT bridge flow from burn → attestation → mint.
 
