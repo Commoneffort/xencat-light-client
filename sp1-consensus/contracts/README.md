@@ -1,5 +1,7 @@
 # SP1 Project Template Contracts
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 This is a template for writing a contract that uses verification of [SP1](https://github.com/succinctlabs/sp1) PlonK proofs onchain using the [SP1VerifierGateway](https://github.com/succinctlabs/sp1-contracts/blob/main/contracts/src/SP1VerifierGateway.sol).
 
 ## Requirements

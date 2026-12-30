@@ -1,5 +1,7 @@
 # Complete Bridge Flow - File Documentation
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 This document traces all files involved in the complete XENCAT bridge flow from burn → attestation → mint.
 
 ## Flow Overview

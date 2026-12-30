@@ -1,5 +1,7 @@
 # @xencat/proof-generator
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 Client-side proof generation library for the XENCAT Light Client Bridge. This SDK enables users to generate cryptographic proofs of Solana burn transactions for trustless verification on X1.
 
 ## Features

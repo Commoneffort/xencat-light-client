@@ -1,5 +1,7 @@
 # Asset-Aware Attestation Implementation Progress
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 **Date**: 2026-01-05
 **Status**: In Progress
 **Spec**: ASSET_AWARE_IMPLEMENTATION_PLAN.md

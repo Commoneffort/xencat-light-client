@@ -1,5 +1,7 @@
 # XENCAT Bridge V2 - Security Test Suite
 
+> **⚠️ Historical document: its security conclusions were wrong.** This review did not detect that the light client never verified validator signatures (any 64 bytes were accepted), which enabled the November–December 2026 exploit. Its claims about signature verification and blocked attacks are incorrect. The bridge is permanently closed. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 ## Overview
 
 This document outlines comprehensive security tests for the XENCAT Bridge V2, which uses a trustless validator attestation model with threshold governance.

@@ -1,5 +1,7 @@
 # XENCAT Bridge V2 - Red Team Security Tests
 
+> **⚠️ Historical document: its security conclusions were wrong.** These tests did not detect that the light client never verified validator signatures (any 64 bytes were accepted), which enabled the November–December 2026 exploit. Test 5.1 below was rejected by the duplicate-validator check, not by signature validation, and was misread as a security improvement. The bridge is permanently closed. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 ## Overview
 
 This document contains **critical red-team security tests** designed to actively attack and break the XENCAT Bridge V2. These tests go beyond functional verification to probe for edge cases, race conditions, and cryptographic vulnerabilities.

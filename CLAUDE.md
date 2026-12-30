@@ -2,6 +2,18 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Current status: the bridge is permanently closed (2026-12-30)
+
+Read [INCIDENT-2026-12.md](INCIDENT-2026-12.md) first. The light client never verified validator signatures, and
+the guidance below describes the design as it was believed to work before that was found.
+
+- The light client `BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5` is **immutable** and its validator set is frozen
+  with keyless members; nothing can be attested.
+- The XENCAT mint authority on X1 is **revoked**; DGN can only mint through the frozen light client, so never.
+- Do not treat any deployment, onboarding or "production" instructions below as current.
+- When reviewing security, verify claims against the code and the chain: the earlier reviews in this repository
+  asserted signature checks that did not exist.
+
 ## Project Overview
 
 **XENCAT Light Client Bridge** - A trustless, immutable light client bridge to verify Solana burn proofs on X1 chain (SVM fork) and mint tokens (XENCAT, DGN, and future assets).
