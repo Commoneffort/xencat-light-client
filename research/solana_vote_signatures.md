@@ -1,5 +1,7 @@
 # Solana Validator Vote Signatures - Research
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 ## Goal
 Extract Ed25519 signatures from Solana validators who signed a specific block.
 

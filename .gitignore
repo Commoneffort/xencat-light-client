@@ -56,3 +56,4 @@ cloudflared-linux-amd64.deb
 # Burn registry data
 burn-registry.csv
 burn-registry.txt
+tests/fix-dec2026/fixtures/test-upgrade-authority.json

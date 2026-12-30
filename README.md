@@ -1,449 +1,97 @@
-# XENCAT Light Client Bridge
+# XENCAT Light Client Bridge (closed)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
-[![Anchor](https://img.shields.io/badge/anchor-0.29-blue.svg)](https://www.anchor-lang.com/)
-[![Security Tests](https://img.shields.io/badge/security_tests-250%2B-green.svg)](TESTS.md)
 
-**Trustless, Byzantine fault-tolerant asset-aware bridge for multi-asset token bridging from Solana to X1**
+> **The bridge is permanently closed.** Since 2026-12-30 no XENCAT and no DGN can ever be minted on X1.
+> **Do not burn XENCAT on Solana to bridge it**: nothing can be received on X1 and burned tokens cannot be recovered.
+> See **[INCIDENT-2026-12.md](INCIDENT-2026-12.md)** for what happened.
 
-## 🌉 Overview
+This repository contains the X1 side of a bridge that moved XENCAT (and briefly DGN) from Solana to X1: a user
+burned tokens on Solana, X1 validators attested to the burn, and the X1 programs minted the same amount.
 
-The XENCAT Bridge is a **trustless, production-ready** multi-asset bridge that enables secure cross-chain transfer of tokens (XENCAT, DGN, and future assets) from Solana mainnet to X1 chain using an asset-aware validator attestation model with cryptographic security guarantees.
+In November and December 2026 attackers minted about 11.02 trillion unbacked XENCAT and 1 DGN because the light
+client never verified validator signatures. The flaw was fixed, and the bridge was then closed for good: the XENCAT
+mint authority is revoked and the light client is immutable.
 
-### Key Features
+## Current on-chain state
 
-- ✅ **Asset-Aware Architecture**: Cryptographically binds attestations to specific assets (V3)
-- ✅ **Multi-Asset Support**: XENCAT and DGN with isolated mint programs
-- ✅ **Trustless Architecture**: No reliance on centralized parties or oracles
-- ✅ **Byzantine Fault Tolerance**: 3-of-5 validator threshold (tolerates 2 malicious validators)
-- ✅ **Cryptographic Security**: Ed25519 signatures with asset, amount, and user binding
-- ✅ **No Admin Authority**: Threshold governance only - immutable after deployment
-- ✅ **Comprehensive Testing**: 250+ security tests with 100% pass rate
-- ✅ **Production Ready**: Operating on X1 mainnet with real value transfer
-- ✅ **Validator Fee Distribution**: Automatic 0.01 XNT payment per validator as anti-spam verification fee
+### X1 mainnet
 
-## 🏗️ Architecture
+| Component | Address | State |
+| --- | --- | --- |
+| Light client | `BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5` | **Immutable.** Real Ed25519 verification; validator set frozen at v4 (three keyless addresses); rejects DGN |
+| XENCAT mint program | `8kmoPKtLAjjzQRN5i4emUsmWeu3LM5yPWFrsqZVyekhk` | All mint paths halted; no longer holds mint authority |
+| DGN mint program | `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs` | Immutable; can only mint through the frozen light client, so it never can |
+| XENCAT token (X1) | `DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb` | **Mint authority: none.** Supply fixed at 5,074,790,253,506.495483 |
+| DGN token (X1) | `84PxDRsNyiRJU4gfFiD7RqvZzqh5FdqXjDdtFV3N3oxc` | Supply 3, no further minting possible |
+
+The validator set account is `GPzF2wcsV5PxWTQRNGRPmkTZPiDM1kcFfpiCGeraXnSJ`. Its members are program-derived
+addresses (`BsfcwtPGmhNGo4bLzRoxz6LyXLEuxNp4CYufcyDgwQNk`, `CW73DoVqBpcr3o6iLwKjw7njMgXHyL6mdHHMKNaLy83x`,
+`6UZkDYmnt4spUud36UgPHfwZbmNWEXxXRjteZTtC75X7`) with no private keys, so no attestation or set update can be signed.
+
+### Solana mainnet
+
+| Component | Address | Note |
+| --- | --- | --- |
+| XENCAT token | `7UN8WkBumTUCofVPXCPjNWQ6msQhzrg9tFQRP48Nmw5V` | |
+| Burn program | `2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp` | Immutable. Still accepts burns, of **any** token, and they can no longer be bridged |
+
+## How it worked
 
 ```
-Solana Mainnet                     X1 Mainnet
-┌─────────────────┐               ┌──────────────────┐
-│  XENCAT / DGN   │               │  XENCAT / DGN    │
-│  (Burn)         │               │  (Mint)          │
-└────────┬────────┘               └────────▲─────────┘
-         │                                  │
-         │ 1. User burns tokens            │ 4. Mint + fees
-         ▼                                  │
-┌─────────────────┐               ┌────────┴─────────┐
-│  Burn Program   │               │ Asset-Specific   │
-│  Creates PDA    │               │ Mint Programs    │
-└────────┬────────┘               │ (V3 Isolated)    │
-         │                        └────────▲─────────┘
-         │                                  │
-         │ 2. Request attestations          │ 3. Submit attestations
-         │    from validators               │    (threshold: 3/5)
-         │    (with asset_id)               │    (asset-aware V3)
-         ▼                                  │
-┌─────────────────────────────────────────┴┐
-│     5 Validator Attestation Services     │
-│  (Independent X1 validators)             │
-│                                           │
-│  Each validator:                          │
-│  - Verifies burn on Solana (RPC)         │
-│  - Detects SPL mint (asset whitelist)    │
-│  - Maps to asset_id (1=XENCAT, 2=DGN)    │
-│  - Checks finality (32 slots)            │
-│  - Signs asset-aware attestation         │
-│  - Returns signature to user             │
-│  - Receives 0.01 XNT fee per mint        │
-└───────────────────────────────────────────┘
+Solana                                   X1
+burn program ──(burn record)──┐          light client ──(verified burn)──► XENCAT / DGN mint program
+                              ▼                ▲
+                  validator attestation services: check the burn, sign
+                  sha256(domain || ... || nonce || amount || user)
 ```
 
-### Core Components
+1. The user burned XENCAT through the Solana burn program, which stored a burn record (user, amount, nonce).
+2. Each validator's attestation service checked the burn and signed an attestation.
+3. The user submitted 3 of 5 signatures to the light client, which recorded a verified burn.
+4. The mint program minted the burned amount and paid each validator 0.01 XNT.
 
-1. **Light Client Program** (`programs/solana-light-client-x1/`)
-   - Verifies asset-aware validator attestations (V3)
-   - Manages validator set with threshold governance (3-of-5)
-   - Version-bound and asset-bound attestations for replay protection
-   - Domain-separated signatures (`XENCAT_X1_BRIDGE_V1`)
-   - Shared across all assets (XENCAT, DGN)
+Step 3 accepted any 64 bytes as a signature until 2026-12-29. That is the vulnerability.
 
-2. **XENCAT Mint Program** (`programs/xencat-mint-x1/`)
-   - XENCAT-specific minting logic (asset_id = 1)
-   - Verifies burn attestations via CPI to light client
-   - Distributes fees to validators (0.01 XNT per validator)
-   - Asset-aware replay prevention via V3 PDAs
+## Repository layout
 
-3. **DGN Mint Program** (`programs/dgn-mint-x1/`)
-   - DGN-specific minting logic (asset_id = 2)
-   - Isolated from XENCAT (separate PDAs, separate authority)
-   - Same verification and fee distribution model
-   - Asset-aware replay prevention via V3 PDAs
+| Path | Contents |
+| --- | --- |
+| `programs/solana-light-client-x1/` | Light client (deployed, immutable). Signature checks in `src/sig_verify.rs` |
+| `programs/xencat-mint-x1/` | XENCAT mint program (deployed, halted) |
+| `programs/dgn-mint-x1/` | DGN mint program (deployed, immutable) |
+| `solana-burn-program/` | Solana burn program source (deployed, immutable) |
+| `attestation-service/` | Attestation service rewritten after the audit (not deployed; kept for reference) |
+| `scripts/incident-2026-12/` | Scripts used to reset the validator set and revoke the XENCAT mint authority |
+| `tests/fix-dec2026/` | Regression suite for the fix, run on cloned mainnet accounts |
 
-4. **Validator Attestation Service** (`validator-attestation-service/`)
-   - TypeScript service running on each validator node
-   - Verifies Solana burns via RPC
-   - Detects SPL mint and maps to asset_id
-   - Enforces asset whitelist (XENCAT and DGN only)
-   - Signs asset-aware attestations with validator's Ed25519 key
-   - REST API for users to collect attestations
+## Building and testing
 
-5. **Solana Burn Program** (`solana-burn-program/`)
-   - Deployed on Solana mainnet
-   - Creates burn records for any SPL token
-   - Program ID: `2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp`
-
-## 🔐 Security Model
-
-### Trust Assumptions
-
-**The ONLY trust assumption**: At least 3 of 5 validators are honest.
-
-After that, security is guaranteed by:
-- ✅ **Asset Binding**: Asset_id + amount + user in signature (V3 - prevents manipulation and cross-asset replay)
-- ✅ **Threshold Consensus**: 3-of-5 signatures required (Byzantine tolerance)
-- ✅ **Version Binding**: Attestations bound to validator set version
-- ✅ **Domain Separation**: Unique domain tag prevents cross-protocol replay
-- ✅ **Finality Enforcement**: 32-slot waiting period prevents reorg attacks
-- ✅ **PDA-based Replay Protection**: Asset-aware on-chain nonce tracking (V3)
-
-### Security Testing
-
-**250+ comprehensive security tests** (100% pass rate):
-- ✅ 5 V3 asset isolation tests (cross-asset replay, asset substitution, etc.)
-- ✅ 25 V2 migration tests (mint authority, fees, replay attacks, E2E)
-- ✅ 41 original security tests (Byzantine attacks, threshold, replay, etc.)
-- ✅ 119 fuzzing tests (random malformed inputs)
-- ✅ 5 serialization tests (Borsh canonicalization)
-- ✅ 18 attack vector categories tested (all blocked)
-
-See [TESTS.md](TESTS.md), [SECURITY_AUDIT.md](SECURITY_AUDIT.md), and [RED_TEAM_TESTS.md](RED_TEAM_TESTS.md) for details.
-
-### Verified Attack Prevention
-
-| Attack Type | Protection Mechanism | Status |
-|-------------|---------------------|--------|
-| Cross-asset replay | Asset_id in signature + asset-aware PDAs | ✅ BLOCKED |
-| Asset substitution | Asset whitelist + on-chain enforcement | ✅ BLOCKED |
-| Replay attacks | PDA-based nonce tracking | ✅ BLOCKED |
-| Amount manipulation | Amount in signature | ✅ BLOCKED |
-| User impersonation | User pubkey in signature | ✅ BLOCKED |
-| Validator set injection | Version binding | ✅ BLOCKED |
-| Cross-burn signature replay | Different PDAs per nonce | ✅ BLOCKED |
-| Reorg attacks | 32-slot finality check | ✅ BLOCKED |
-| Insufficient threshold | 3-of-5 enforcement | ✅ BLOCKED |
-| Economic overflow | Multi-layer overflow protection | ✅ BLOCKED |
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Rust**: 1.75+ with Anchor framework 0.29+
-- **Node.js**: 18.x+ with npm 9.x+
-- **Solana CLI**: Latest version
-- **X1 CLI**: Configured for X1 mainnet
-
-### Installation
+The deployed binaries are reproducible with the Solana 2.2.20 toolchain:
 
 ```bash
-# Clone repository
-git clone https://github.com/yourusername/xencat-light-client.git
-cd xencat-light-client
-
-# Install dependencies
-npm install
-
-# Build programs
-anchor build
+cd programs/solana-light-client-x1 && cargo-build-sbf   # sha256 9264b0f9...fcff9
+cd programs/xencat-mint-x1 && cargo-build-sbf           # sha256 9d8eb835...e55d
 ```
-
-### Building
 
 ```bash
-# Build Anchor programs
-anchor build
-
-# Build TypeScript SDKs
-cd sdk/attestation-client && npm run build
-cd ../..
-
-# Run tests
-anchor test
+cargo test --lib --manifest-path programs/solana-light-client-x1/Cargo.toml   # 18 unit tests
+tests/fix-dec2026/run.sh                                                      # 38 end-to-end cases
+npx ts-mocha -p ./tsconfig.json -t 300000 attestation-service/test/verify.test.ts   # 12 read-only mainnet cases
 ```
 
-### Testing
+`run.sh` starts a throwaway local validator on non-default ports with the fixed programs and cloned mainnet
+accounts, and replays the December attacks against them.
 
-```bash
-# Run comprehensive test suite
-npm run test
+## Documentation
 
-# Run V2 migration security tests
-npm run test:v2-migration
-npm run test:v2-fees
-npm run test:v2-replay
+- **[INCIDENT-2026-12.md](INCIDENT-2026-12.md)**: post-mortem, fixes and final state. Start here.
+- **[CHANGELOG.md](CHANGELOG.md)**: version history.
+- The other documents (design, deployment guides, `SECURITY_AUDIT.md`, `RED_TEAM_TESTS.md`, `TESTS.md`,
+  `FINAL_V2_SECURITY_REPORT.md`, `V2_MIGRATION_SECURITY_REPORT.md`, `PROJECT_STATUS.md` and others) are
+  **historical**. They describe the bridge as it was believed to work before the incident; their security claims,
+  including signature verification, were wrong. Each carries a notice at the top.
 
-# Run original security tests
-npm run test:byzantine
-npm run test:fuzzing
-npm run test:serialization
-```
+## License
 
-## 📡 Deployed Contracts (X1 Mainnet)
-
-### Programs
-
-| Program | Address | Status |
-|---------|---------|--------|
-| **Light Client** | `BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5` | ✅ Active (V3) |
-| **XENCAT Mint Program** | `8kmoPKtLAjjzQRN5i4emUsmWeu3LM5yPWFrsqZVyekhk` | ✅ Active (V3) |
-| **DGN Mint Program** | `4YPipW8txxY3N7gHdj4NLhu8YxybHgarx5dJQCdCnQHs` | 🔒 Immutable — minting stopped |
-| **XENCAT Token (X1)** | `DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb` | ✅ Active |
-| **DGN Token (X1)** | `84PxDRsNyiRJU4gfFiD7RqvZzqh5FdqXjDdtFV3N3oxc` | 🔒 No new minting |
-
-### Solana Mainnet
-
-| Component | Address |
-|-----------|---------|
-| **XENCAT Token** | `7UN8WkBumTUCofVPXCPjNWQ6msQhzrg9tFQRP48Nmw5V` |
-| **DGN Token** | `Fd8TNp5GhhTk6Uq6utMvK13vfQdLN1yUUHCnapWvpump` |
-| **Burn Program** | `2ktujS2t9SRXE9cA4UVQJyDFH9genNR4GngfmGffjKkp` |
-
-### Validator Set
-
-**Version**: 1 (Current)
-**Threshold**: 3 of 5 validators
-**Attestation services**: Offline
-
-| # | Public Key |
-|---|------------|
-| 1 | `9oa7NAscCZ1kCQFZJng9gfwvDzrEvyWgx4F244PHmHPH` |
-| 2 | `8byEUEZ2sMfP6RPX9VD8JCvCQK3F5FG2LytcR9TkVWag` |
-| 3 | `5NfpgFCwrYzcgJkda9bRJvccycLUo3dvVQsVAK2W43Um` |
-| 4 | `GdbXi56fCSQ1joCvGjqm7JKvqvwgtKh6xeusUqZbB3rH` |
-| 5 | `FmuuFgRh8NP8UD7QHg86f7vu7qpsmr1wE7hB59oojDpj` |
-
-## 💰 Fee Structure (V2)
-
-- **Fee per Validator**: 0.01 XNT (10,000,000 lamports with 9 decimals)
-- **Total Fee per Mint**: 0.05 XNT (5 validators × 0.01 XNT)
-- **Payment Currency**: XNT (X1 native token, NOT XENCAT)
-- **Distribution**: Automatic, non-custodial via `system_instruction::transfer`
-- **Timing**: Paid during minting transaction (instant)
-
-## 🛠️ Usage
-
-### For Users: Bridging XENCAT from Solana to X1
-
-```typescript
-import { Connection, Keypair } from '@solana/web3.js';
-import { AttestationClient } from '@xencat/attestation-client';
-
-// 1. Burn XENCAT on Solana (using burn program)
-const burnTx = await burnProgram.methods
-  .burn(amount)
-  .accounts({ /* ... */ })
-  .rpc();
-
-// 2. Wait for finality (32 slots, ~13 seconds)
-await new Promise(resolve => setTimeout(resolve, 15000));
-
-// 3. Collect attestations from validators
-const client = new AttestationClient(validators);
-const attestations = await client.collectAttestations({
-  burnNonce: nonce,
-  user: userPubkey,
-  expectedAmount: amount,
-  validatorSetVersion: 1
-});
-
-// 4. Submit attestations to X1 and mint tokens
-const mintTx = await mintProgram.methods
-  .mintFromBurn(nonce, amount, validatorSetVersion, attestations)
-  .accounts({ /* ... */ })
-  .rpc();
-```
-
-See [scripts/test-bridge-v2.ts](scripts/test-bridge-v2.ts) for complete example.
-
-### For Validators: Running Attestation Service
-
-See [validator-attestation-service/README.md](validator-attestation-service/README.md) for comprehensive onboarding guide.
-
-**Quick setup**:
-
-```bash
-cd validator-attestation-service
-npm install
-cp .env.example .env
-# Edit .env with your validator keypair
-npm start
-```
-
-## 📚 Documentation
-
-### Core Documentation
-
-- **[CHANGELOG.md](CHANGELOG.md)** - Version history (V1 → V2 → V3)
-- **[SECURITY_AUDIT.md](SECURITY_AUDIT.md)** - V3 security audit (asset-aware architecture)
-- **[PROJECT_STATUS.md](PROJECT_STATUS.md)** - Complete project status, deployment info, security testing
-- **[TESTS.md](TESTS.md)** - Comprehensive test results (250+ tests, 100% pass rate)
-- **[RED_TEAM_TESTS.md](RED_TEAM_TESTS.md)** - Red team security testing (242+ tests)
-- **[CLAUDE.md](CLAUDE.md)** - Development guidelines and project overview
-
-### V3 Documentation
-
-- **[V3_IMPLEMENTATION_SUMMARY.md](V3_IMPLEMENTATION_SUMMARY.md)** - V3 implementation details
-- **[ASSET_AWARE_IMPLEMENTATION_PLAN.md](ASSET_AWARE_IMPLEMENTATION_PLAN.md)** - V3 planning document
-- **[DEPLOYMENT_V3.md](DEPLOYMENT_V3.md)** - V3 deployment guide
-
-### Design Documents
-
-- **[NO_ADMIN_DESIGN.md](NO_ADMIN_DESIGN.md)** - Threshold governance design
-- **[FEE_DISTRIBUTION_CHANGES.md](FEE_DISTRIBUTION_CHANGES.md)** - V2 fee distribution changes
-
-### Validator Documentation
-
-- **[validator-attestation-service/README.md](validator-attestation-service/README.md)** - Validator onboarding guide
-
-## 🔧 Development
-
-### Project Structure
-
-```
-xencat-light-client/
-├── programs/                    # Anchor programs (Rust)
-│   ├── solana-light-client-x1/  # Light client program (V3 asset-aware)
-│   ├── xencat-mint-x1/          # XENCAT mint program (V3)
-│   └── dgn-mint-x1/             # DGN mint program (V3)
-├── solana-burn-program/         # Solana burn program (deployed on Solana)
-├── validator-attestation-service/ # Validator service (TypeScript V3)
-├── scripts/                     # Deployment & test scripts
-│   ├── initialize-*.ts          # Setup scripts
-│   ├── test-v3-*.ts             # V3 security test scripts
-│   ├── bridge-mint.ts           # Universal bridge mint script
-│   └── burn-*.ts                # Burn scripts
-├── tests/                       # Anchor tests
-└── examples/                    # Example integrations
-```
-
-### Running Local Tests
-
-```bash
-# Start local validator
-solana-test-validator
-
-# Run Anchor tests
-anchor test
-
-# Run specific security tests
-npx ts-node scripts/test-v2-migration-security.ts
-npx ts-node scripts/test-fuzzing.ts
-npx ts-node scripts/test-byzantine-conflicts.ts
-```
-
-### Contributing
-
-Contributions welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Run tests (`anchor test`)
-4. Commit changes (`git commit -m 'Add amazing feature'`)
-5. Push to branch (`git push origin feature/amazing-feature`)
-6. Open a Pull Request
-
-
-### Security Audits
-
-- ✅ Internal security testing: 250+ tests (100% pass rate)
-- ✅ V3 asset-aware architecture audit (Jan 2026)
-- ✅ V2 migration audit: 25 tests (Dec 2025)
-
-See [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for comprehensive V3 audit results.
-
-## 📊 Performance
-
-- **Compute Units**: <15,000 CU per verification (efficient!)
-- **Latency**: ~2-5 seconds for attestation collection
-- **Throughput**: Limited by validator response time
-- **Finality**: 32 slots (~13 seconds) on Solana
-
-## 🗺️ Roadmap
-
-### Current Status (V3 - Production)
-
-- ✅ Asset-aware attestation model deployed
-- ✅ Multi-asset support (XENCAT, DGN)
-- ✅ Byzantine fault tolerance (3-of-5)
-- ✅ Fee distribution system operational
-- ✅ 250+ security tests passed
-- ✅ Operating on X1 mainnet
-
-## 🔐 Security Architecture (Summary)
-
-The bridge uses an asset-aware attestation model:
-
-- Burns on Solana are attested by independent validators
-- Attestations are cryptographically bound to a specific asset_id
-- Each asset (e.g. XENCAT, DGN) has its own mint program on X1
-- Mint authority is held by program-derived addresses (PDAs), not wallets
-- Cross-asset minting is prevented at both the light client and mint layers
-
-This design prevents replay attacks and unauthorized minting even if
-validators attest multiple assets.
-
-## ❓ FAQ
-
-### Q: Is the bridge trustless?
-
-**A**: Yes. The only trust assumption is that at least 3 of 5 validators are honest. All verification is cryptographic and on-chain. No centralized parties or oracles.
-
-### Q: What happens if validators go offline?
-
-**A**: The bridge continues to operate with any 3 of 5 validators online (Byzantine fault tolerance). If less than 3 are available, the bridge halts safely until validators come back online.
-
-### Q: How are validator fees paid?
-
-**A**: Automatically during minting. Each validator receives 0.01 XNT (native X1 token) per signature verification, distributed via `system_instruction::transfer`. No withdrawal needed.
-
-### Q: Can the programs be upgraded?
-
-**A**: The **Solana Burn Program** and **DGN Mint Program** have had their upgrade authority permanently revoked — they are immutable. The Light Client and XENCAT Mint Program upgrade authority is under review.
-
-### Q: How do I bridge XENCAT tokens?
-
-**A**:
-1. Burn XENCAT on Solana using burn program
-2. Wait 32 slots for finality (~13 seconds)
-3. Collect attestations from validators (use SDK)
-4. Submit attestations to X1 and mint tokens
-
-See [Usage](#-usage) section for code examples.
-
-### Q: What's the difference between V1 and V2?
-
-**A**: V2 introduced validator fee distribution (0.01 XNT per validator). V1 used a single fee receiver. V2 is more decentralized and aligns validator incentives. V1 is permanently disabled.
-
-## 🙏 Acknowledgments
-
-- **Solana Foundation** - For the Solana blockchain
-- **X1 Team** - For the X1 chain (SVM fork)
-- **Anchor Framework** - For the Anchor framework
-- **All Validators** - For securing the bridge
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🔗 Links
-
-- **Documentation**: [docs/](docs/)
-- **Security Audits**: [FINAL_V2_SECURITY_REPORT.md](FINAL_V2_SECURITY_REPORT.md)
-- **Test Results**: [TESTS.md](TESTS.md)
-- **Project Status**: [PROJECT_STATUS.md](PROJECT_STATUS.md)
-
----
-
-**Built with ❤️ by the XENCAT team**
-
-**Bridge Status**: ✅ Production Ready (V3 Asset-Aware) | **Security**: 250+ tests passed | **Fee**: 0.05 XNT per mint
+MIT, see [LICENSE](LICENSE).

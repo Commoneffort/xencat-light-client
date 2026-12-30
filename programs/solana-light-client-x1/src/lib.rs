@@ -3,9 +3,10 @@ use anchor_lang::prelude::*;
 pub mod instructions;
 pub mod state;
 pub mod errors;
-// pub mod verification; // Legacy - disabled, using verification_new instead
-pub mod verification_new;
-pub mod ed25519_utils;
+// pub mod verification; // Legacy - disabled
+// verification_new / ed25519_utils were removed in the Dec 2026 fix: their Ed25519
+// introspection did not check instruction indices and could be redirected.
+pub mod sig_verify;
 
 use instructions::*;
 pub use state::{
@@ -32,6 +33,26 @@ declare_id!("BXBZtvFfCtCapQgqFTxGQ9hgJTQZUoHFzBXD2V3ys5C5");
 /// Domain separator for cryptographic signature binding
 /// Prevents cross-domain signature replay attacks
 pub const DOMAIN_SEPARATOR: &str = "XENCAT_X1_BRIDGE_V1";
+
+/// Domain for burn attestations (V4 message, see `create_attestation_message_v3`).
+pub const ATTESTATION_DOMAIN: &str = "XENCAT_X1_BRIDGE_ATTESTATION_V4";
+
+/// Genesis hash of Solana mainnet-beta (5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d),
+/// the only chain whose burns this light client accepts.
+pub const SOLANA_MAINNET_GENESIS_HASH: [u8; 32] = [
+    0x45, 0x29, 0x69, 0x98, 0xa6, 0xf8, 0xe2, 0xa7, 0x84, 0xdb, 0x5d, 0x9f, 0x95, 0xe1, 0x8f, 0xc2,
+    0x3f, 0x70, 0x44, 0x1a, 0x10, 0x39, 0x44, 0x68, 0x01, 0x08, 0x98, 0x79, 0xb0, 0x8c, 0x7e, 0xf0,
+];
+
+/// Per-burn ceiling (base units): 1B XENCAT, the ORIGINAL Solana supply. Less remains today
+/// after earlier burns, so this is a loose sanity bound; the real protection is the signature check.
+pub const MAX_BURN_AMOUNT: u64 = 1_000_000_000 * 1_000_000;
+
+/// Validator-set ACCOUNT versions 2 and 3 were written by the attacker with forged signatures the
+/// old contract failed to check (v3 = attacker as sole validator). Not the validators' fault: v1 was
+/// the legitimate set and no validator key was misused. Only a set installed by
+/// `reset_validator_set` (version 4+) can attest or approve updates.
+pub const FIRST_TRUSTED_VERSION: u64 = 4;
 
 /// Production configuration constants for 5-validator bridge
 pub mod config {
@@ -68,7 +89,10 @@ pub mod solana_light_client_x1 {
         ctx: Context<InitializeValidatorSet>,
         threshold: u8,
     ) -> Result<()> {
-        instructions::initialize_validator_set::handler(ctx, threshold)
+        // DISABLED: the set already exists, and a fresh set would start at version 1,
+        // the version both mint programs are pinned to.
+        let _ = (ctx, threshold);
+        err!(LightClientError::InstructionDisabled)
     }
 
     /// Update validator set (requires threshold signatures from current validators)
@@ -99,6 +123,16 @@ pub mod solana_light_client_x1 {
         attestation: BurnAttestationDataV3,
     ) -> Result<()> {
         instructions::submit_burn_attestation_v3::handler(ctx, asset_id, burn_nonce, attestation)
+    }
+
+    /// Emergency validator-set reset, signed by the program upgrade authority.
+    /// Version always increments; see `reset_validator_set.rs`.
+    pub fn reset_validator_set(
+        ctx: Context<ResetValidatorSet>,
+        new_validators: Vec<Pubkey>,
+        new_threshold: u8,
+    ) -> Result<()> {
+        instructions::reset_validator_set::handler(ctx, new_validators, new_threshold)
     }
 
     // ========================================================================

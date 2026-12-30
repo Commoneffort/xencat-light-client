@@ -5,6 +5,34 @@ All notable changes to the XENCAT Light Client Bridge will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v4.0.0] - 2026-12-30 - Security fix and permanent closure
+
+The light client never verified validator signatures, which allowed forged attestations and the
+November–December 2026 exploit. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
+### Security
+- Light client: real Ed25519 verification through the precompile (`src/sig_verify.rs`), with
+  instruction-index checks so verified data cannot be redirected to another instruction
+- Light client: attestation message bound to the program ID and Solana's genesis hash
+  (`XENCAT_X1_BRIDGE_ATTESTATION_V4`)
+- Light client: the submitter must be the burn's user; per-burn ceiling; DGN rejected; validator sets at
+  version 3 or below untrusted; V2 attestation path and re-initialization disabled
+- Light client: `reset_validator_set`, restricted to the upgrade authority, used once to remove the attacker
+- XENCAT mint: V2/V3 mint paths halted; guarded `mint_from_burn_v4` behind an upgrade-authority-controlled
+  `bridge_config` (record cutoff, legacy replay check, pinned validator set, caps); `revoke_mint_authority`
+- New `attestation-service/` replacing `validator-attestation-service/`: verifies the burn record's creating
+  instruction and token, finalized reads, multiple agreeing RPCs, dedicated key, authentication, rate limit
+
+### Removed
+- `validator-attestation-service/`
+- `ed25519_utils.rs` and `verification_new.rs` (their Ed25519 introspection could be redirected)
+
+### Closure (X1 mainnet)
+- Validator set reset to three keyless addresses (v4), 2026-12-29
+- XENCAT mint authority revoked, 2026-12-30: supply fixed at 5,074,790,253,506.495483
+- Light client made immutable, 2026-12-30: no attestation or validator-set change can ever be signed,
+  so DGN can never be minted either
+
 ## [v3.0.0] - 2026-01-07 - Asset-Aware Bridge Upgrade
 
 ### Added

@@ -1,5 +1,7 @@
 # XENCAT Light Client Bridge - Complete Project Status
 
+> **⚠️ Historical document.** The bridge is permanently closed (2026-12-30): no XENCAT or DGN can be minted on X1, and the procedures here no longer apply. Security claims in this document assumed a light client that verified signatures; it did not. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 **Last Updated**: December 27, 2025
 **Status**: ✅ DEPLOYED TO X1 MAINNET - FULLY OPERATIONAL (V2 with Validator Fee Distribution)
 

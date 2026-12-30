@@ -1,5 +1,7 @@
 # XENCAT Bridge V2 Migration - Security Test Report
 
+> **⚠️ Historical document: its security conclusions were wrong.** This review did not detect that the light client never verified validator signatures (any 64 bytes were accepted), which enabled the November–December 2026 exploit. Its claims about signature verification and blocked attacks are incorrect. The bridge is permanently closed. See [INCIDENT-2026-12.md](INCIDENT-2026-12.md).
+
 **Test Date**: December 27, 2025
 **Tested By**: Claude Code (Automated Security Testing)
 **Bridge Version**: V2 with Validator Fee Distribution
